@@ -1,7 +1,4 @@
 name: Build and Release from EDK Tags
-# Force all JavaScript actions to run on Node.js 24 (temporary measure until all actions support it)
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 on:
   #push:
@@ -151,8 +148,7 @@ jobs:
           echo "::endgroup::"
 
       - name: Upload Artifacts
-        # Updated to v5 to ensure compatibility with Node.js 24 runtime
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: artifacts-${{ matrix.tag }}
           path: staging/
@@ -172,8 +168,7 @@ jobs:
 
     steps:
       - name: Download Artifacts
-        # Updated to v5 for Node.js 24 compatibility
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           name: artifacts-${{ matrix.tag }}
           path: artifacts/
@@ -183,19 +178,19 @@ jobs:
 
       - name: Delete Existing Release and Tag (if any)
         run: |
-          TAG="${{ matrix.tag }}"
           echo "Checking for existing release and tag: $TAG"
           echo "Attempting to delete release if it exists..."
           gh release delete "$TAG" --yes --repo "$GITHUB_REPOSITORY" || echo "No existing release found or an error occurred."
           echo "Attempting to delete tag if it exists..."
           gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" || echo -e "\nNo existing tag found or an error occurred."
         env:
+          TAG: ${{ matrix.tag }}
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
 
       - name: Create GitHub Release
         if: true
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ matrix.tag }}
           name: Release ${{ matrix.tag }}
