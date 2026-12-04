@@ -1,5 +1,11 @@
 # EDK2 Build and Release Workflow
 
+[![Weekly monitor](https://img.shields.io/github/actions/workflow/status/chrisdartw/edk2-release-builder/monitor-edk2-tags.yml?event=schedule&label=weekly%20monitor)](https://github.com/chrisdartw/edk2-release-builder/actions/workflows/monitor-edk2-tags.yml?query=event%3Aschedule)
+[![Build and Release](https://img.shields.io/github/actions/workflow/status/chrisdartw/edk2-release-builder/build-and-release.yml?label=build%20and%20release)](https://github.com/chrisdartw/edk2-release-builder/actions/workflows/build-and-release.yml)
+[![Latest release](https://img.shields.io/github/v/release/chrisdartw/edk2-release-builder?label=latest%20release&display_name=tag)](https://github.com/chrisdartw/edk2-release-builder/releases/latest)
+[![Upstream edk2](https://img.shields.io/github/v/release/tianocore/edk2?label=upstream%20edk2&display_name=tag)](https://github.com/tianocore/edk2/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/chrisdartw/edk2-release-builder)](LICENSE)
+
 This repository contains a GitHub Actions workflow designed to automate the process of building and releasing the [tianocore/edk2](https://github.com/tianocore/edk2) UEFI firmware from specific tags.
 
 ## How It Works
