@@ -28,8 +28,10 @@ jobs:
     steps:
       - name: Parse Tags for Matrix
         id: set-tags
+        env:
+          TAGS_INPUT: ${{ inputs.tags || 'edk2-stable202408,edk2-stable202508' }}
         run: |
-          tags_input="${{ inputs.tags || 'edk2-stable202408,edk2-stable202508' }}"
+          tags_input="$TAGS_INPUT"
           echo "Processing tags: ${tags_input}"
           tags_json=$(echo "${tags_input}" | jq -R -c 'split(",") | map(select(length > 0))')
           echo "tags=${tags_json}" >> "$GITHUB_OUTPUT"
@@ -40,6 +42,8 @@ jobs:
     needs: setup-tags
     if: needs.setup-tags.outputs.tags != '[]'
     runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ matrix.tag }}
     strategy:
       matrix:
         tag: ${{ fromJson(needs.setup-tags.outputs.tags) }}
@@ -72,7 +76,7 @@ jobs:
           find . -type f -name ".git" -exec rm -f {} +
           find . -type l -xtype l -delete
           mkdir -p staging
-          time 7z a -mx=9 staging/${{ matrix.tag }}.7z . -xr!staging
+          time 7z a -mx=9 "staging/$TAG.7z" . -xr!staging
 
       - name: Determine Toolchain based on tools_def.template
         id: get_toolchain
@@ -112,15 +116,15 @@ jobs:
           make -C BaseTools
           source edksetup.sh
           echo "::endgroup::"
-          
-          TOOLCHAIN="${{ env.TOOLCHAIN_TAG }}"
+
+          TOOLCHAIN="$TOOLCHAIN_TAG"
           echo "Using toolchain: $TOOLCHAIN"
 
           # First build: with NO_SHELL_PROFILES
           echo "::group::First Build (NO_SHELL_PROFILES)"
           build -p ShellPkg/ShellPkg.dsc -a X64 -b RELEASE -D NO_SHELL_PROFILES -t "$TOOLCHAIN" \
             --pcd gEfiShellPkgTokenSpaceGuid.PcdShellFileOperationSize=0x20000
-          copy_and_rename "Build/Shell/RELEASE_${TOOLCHAIN}/X64/ShellPkg/Application/Shell/Shell/OUTPUT/Shell.efi" "staging/Shell_${{ matrix.tag }}.efi"
+          copy_and_rename "Build/Shell/RELEASE_${TOOLCHAIN}/X64/ShellPkg/Application/Shell/Shell/OUTPUT/Shell.efi" "staging/Shell_$TAG.efi"
           echo "::endgroup::"
 
           # Clean for the next build
@@ -132,7 +136,7 @@ jobs:
           echo "::group::Second Build (Full)"
           build -p ShellPkg/ShellPkg.dsc -a X64 -b RELEASE -t "$TOOLCHAIN" \
             --pcd gEfiShellPkgTokenSpaceGuid.PcdShellFileOperationSize=0x20000
-          copy_and_rename "Build/Shell/RELEASE_${TOOLCHAIN}/X64/ShellPkg/Application/Shell/EA4BB293-2D7F-4456-A681-1F22F42CD0BC/OUTPUT/Shell.efi" "staging/Shell_2nd_${{ matrix.tag }}.efi"
+          copy_and_rename "Build/Shell/RELEASE_${TOOLCHAIN}/X64/ShellPkg/Application/Shell/EA4BB293-2D7F-4456-A681-1F22F42CD0BC/OUTPUT/Shell.efi" "staging/Shell_2nd_$TAG.efi"
           echo "::endgroup::"
 
           # Clean for the next build
@@ -143,8 +147,8 @@ jobs:
           # Third build: CapsuleApp (single module from MdeModulePkg)
           echo "::group::Build CapsuleApp"
           build -p MdeModulePkg/MdeModulePkg.dsc -a X64 -b RELEASE -t "$TOOLCHAIN" \
-            -m MdeModulePkg/Application/CapsuleApp/CapsuleApp.inf 
-          copy_and_rename "Build/MdeModule/RELEASE_${TOOLCHAIN}/X64/MdeModulePkg/Application/CapsuleApp/CapsuleApp/OUTPUT/CapsuleApp.efi" "staging/CapsuleApp_${{ matrix.tag }}.efi"
+            -m MdeModulePkg/Application/CapsuleApp/CapsuleApp.inf
+          copy_and_rename "Build/MdeModule/RELEASE_${TOOLCHAIN}/X64/MdeModulePkg/Application/CapsuleApp/CapsuleApp/OUTPUT/CapsuleApp.efi" "staging/CapsuleApp_$TAG.efi"
           echo "::endgroup::"
 
       - name: Upload Artifacts
